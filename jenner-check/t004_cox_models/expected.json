@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-24T17:33:33.445405Z",
+  "_captured_run_id": "r_6fbfa6e93a9a4c649189c3a7fa6c4c77",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set CREATED.HRS_MHAS_PAPER1_WTS122019 has 100 observations and 22 variables.",
+    "NOTE: The data set WORK.TEMP1 has 100 observations and 35 variables.",
+    "NOTE: The data set WORK.TEMP1M has 49 observations and 35 variables.",
+    "NOTE: The data set WORK.TEMP1F has 51 observations and 35 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

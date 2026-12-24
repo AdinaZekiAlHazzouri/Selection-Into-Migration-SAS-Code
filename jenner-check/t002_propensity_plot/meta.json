@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_propensity_plot",
+  "source_file": "10-Run Outcome analyses.sas",
+  "source_blob_sha": "6dc705da7eef3d98a67b53450f33de5871ee21fe",
+  "source_commit": "bf7947e75dc783b8f8325dd83e50572d14157f11",
+  "notes": "Propensity-score histogram (PROC FREQ counts, merge, PROC FORMAT picture, SGPLOT mirrored VBAR); mock data replaces the private created library."
+}
