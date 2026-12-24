@@ -1,0 +1,311 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* mock person-period data standing in for created.paper1_long_firstage
+5             (20 people x 5 ages); column names follow the original script */
+6          libname created '.';
+NOTE: Libref CREATED was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_f76b1087593d4ec3976449ddad4b69eb
+7          options nofmterr;
+8          data created.paper1_long_firstage;
+9            call streaminit(2024);
+10           do hhidpn = 1 to 20;
+11             do k = 1 to 5;
+12               agenow = 12 + (k-1)*8 + floor(rand('uniform')*6);
+13               ragender = 1 + (rand('uniform')>0.5);
+14               eductv = floor(rand('uniform')*14);
+15               eductv_miss = (rand('uniform')>0.9);
+16               rameduc_m = 1 + floor(rand('uniform')*3);
+17               rafeduc_m = 1 + floor(rand('uniform')*3);
+18               rameduc_miss = (rand('uniform')>0.85);
+19               rafeduc_miss = (rand('uniform')>0.85);
+20               heighttv_c = 1.5 + rand('uniform')*0.4;
+21               height17miss = (rand('uniform')>0.85);
+22               mstattv = 1 + (rand('uniform')>0.5);
+23               mstattv_miss = (rand('uniform')>0.85);
+24               smktv = (rand('uniform')>0.5);
+25               smktv_miss = (rand('uniform')>0.85);
+26               jobtv = (rand('uniform')>0.5);
+27               jobtv_miss = (rand('uniform')>0.85);
+28               migration_bitv = (rand('uniform')>0.6);
+29               firstIWWAVE = 2000 + 1*(mod(hhidpn,4)=1) + 2*(mod(hhidpn,4)=2) + 12*(mod(hhidpn,4)=3);
+30               HRS = (mod(hhidpn,2)=0);
+31               GWGTR = 100 + hhidpn; RWTRESP01 = 90 + hhidpn; HWGTR = 110 + hhidpn;
+32               RWTRESP03 = 95 + hhidpn; NWGTR = 105 + hhidpn; RWTRESP12 = 120 + hhidpn;
+33               output;
+34             end;
+35           end;
+36           drop k;
+37         run;
+
+NOTE: The data set CREATED.PAPER1_LONG_FIRSTAGE has 100 observations and 26 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+38
+39
+40
+41         data paper1_long; set created.paper1_long_firstage; run;
+
+NOTE: There were 100 observations read from the data set CREATED.PAPER1_LONG_FIRSTAGE.
+NOTE: The data set WORK.PAPER1_LONG has 100 observations and 26 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+42
+43         data paper1_long;
+44         set paper1_long;
+45
+46
+47         *create a continuous linear term for education;
+48         if eductv=. then edu5=.;
+49         else if eductv >=5 then edu5=5;
+50         else edu5=eductv;
+51
+52         if eductv=. then edu6_11=.;
+53         else if eductv =< 5 then edu6_11=0;
+54         else if eductv >=11 then edu6_11=6;
+55         else edu6_11=eductv-5;
+56
+57         if eductv=. then edu12=.;
+58         else if eductv =< 11 then edu12=0;
+59         else edu12 = eductv - 11;
+60
+61         /*creating new age terms*/
+62         if agenow ne . then do;
+63         	age0_13=(agenow<=13);
+64         	if 13<agenow<=18 then age14_18=agenow-13;
+65         	else if agenow>18 then age14_18=5;
+66         	else if agenow<=13 then age14_18=0;
+67         	age19_23=(18<agenow);
+68         	if 23<agenow<=51 then age24_51=agenow-23;
+69         	else if agenow>51 then age24_51=28;
+70         	else if agenow<=23 then age24_51=0;
+71         	age_52p=(agenow>=52);
+72         	end;
+73
+74         if firstIWWAVE=2000 then samp_wt=GWGTR;
+75         else if firstIWWAVE=2001 then samp_wt=RWTRESP01;
+76         else if firstIWWAVE=2002 then samp_wt=HWGTR;
+77         else if firstIWWAVE=2003 then samp_wt=RWTRESP03;
+78         else if firstIWWAVE=2012 and HRS=1 then samp_wt=NWGTR;
+79         else if firstIWWAVE=2012 and HRS=0 then samp_wt=RWTRESP12;
+80
+81         age14gn=age14_18*ragender;
+82         age19gn=age19_23*ragender;
+83         age24gn=age24_51*ragender;
+84         age52gn=age_52p*ragender;
+85
+86         ed5gn=ragender*edu5;
+87         ed6gn=ragender*edu6_11;
+88         ed12gn=ragender*edu12;
+89
+90         age14ed5=age14_18*edu5;
+91         age19ed5=age19_23*edu5;
+92         age24ed5=age24_51*edu5;
+93         age52ed5=age_52p*edu5;
+94
+95         age14ed6=age14_18*edu6_11;
+96         age19ed6=age19_23*edu6_11;
+97         age24ed6=age24_51*edu6_11;
+98         age52ed6=age_52p*edu6_11;
+99
+100        age14ed12=age14_18*edu12;
+101        age19ed12=age19_23*edu12;
+102        age24ed12=age24_51*edu12;
+103        age52ed12=age_52p*edu12;
+104
+105        run;
+
+NOTE: There were 100 observations read from the data set WORK.PAPER1_LONG.
+NOTE: The data set WORK.PAPER1_LONG has 100 observations and 54 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+106
+107
+108        *denominator of the weight - using backward selected model;
+109        proc surveylogistic data = paper1_long ;
+110        	class  ragender rameduc_m(ref = "1") rafeduc_m(ref = "1") mstattv mstattv_miss(ref = "0") smktv smktv_miss(ref = "0") jobtv jobtv_miss(ref = "0") rameduc_miss(ref = "0") rafeduc_miss(ref = "0") height17miss;
+111        	model migration_bitv (event='0') =
+112        age14_18 age19_23 age24_51 age_52p ragender edu5 edu6_11 edu12 eductv_miss
+113        age14_18*ragender age19_23*ragender age24_51*ragender age_52p*ragender
+114        rameduc_m rameduc_miss rafeduc_m rafeduc_miss heighttv_c height17miss mstattv mstattv_miss smktv smktv_miss jobtv jobtv_miss
+115        age24_51*edu5 ragender*edu5 ragender*edu6_11 age24_51*edu6_11
+116        /  link = logit;
+117        weight samp_wt;
+118        output out = den_model (keep = hhidpn agenow den_mig) p = den_mig;
+119        run;
+NOTE: The data set WORK.DEN_MODEL has 100 observations and 3 variables.
+NOTE: PROCEDURE SURVEYLOGISTIC used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+120        proc sort data = den_model; by hhidpn agenow ; run;
+NOTE: There were 100 observations read from the data set WORK.DEN_MODEL.
+NOTE: The data set WORK.DEN_MODEL has 100 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+121
+122
+123        *numerator of the weight;
+124        proc surveylogistic data = paper1_long;
+125        	model migration_bitv (event='0') = / link = logit;
+126        	output out = num_model (keep = hhidpn agenow num_mig) p = num_mig;
+127        	weight samp_wt;
+128        run;
+NOTE: The data set WORK.NUM_MODEL has 100 observations and 3 variables.
+NOTE: PROCEDURE SURVEYLOGISTIC used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+129        proc sort data = num_model; by hhidpn agenow ; run;
+NOTE: There were 100 observations read from the data set WORK.NUM_MODEL.
+NOTE: The data set WORK.NUM_MODEL has 100 observations and 3 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+130
+131
+132        proc sort data = paper1_long; by hhidpn agenow ; run;
+NOTE: There were 100 observations read from the data set WORK.PAPER1_LONG.
+NOTE: The data set WORK.PAPER1_LONG has 100 observations and 54 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+133
+134        data st_iptw;
+135        	merge paper1_long den_model num_model;
+136        	by hhidpn agenow; run;
+
+NOTE: There were 100 observations read from the data set WORK.PAPER1_LONG.
+NOTE: There were 100 observations read from the data set WORK.DEN_MODEL.
+NOTE: There were 100 observations read from the data set WORK.NUM_MODEL.
+NOTE: The data set WORK.ST_IPTW has 100 observations and 56 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+137
+138        data st_iptwa;
+139        set st_iptw;
+140        if den_mig ne .;
+141        run;
+
+NOTE: There were 100 observations read from the data set WORK.ST_IPTW.
+NOTE: The data set WORK.ST_IPTWA has 100 observations and 56 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+142
+143        proc sort data=st_iptwa; by hhidpn agenow; run;
+NOTE: There were 100 observations read from the data set WORK.ST_IPTWA.
+NOTE: The data set WORK.ST_IPTWA has 100 observations and 56 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+144
+145        data st_iptwa2full;
+146        set st_iptwa;
+147        by hhidpn;
+148        	if first.hhidpn then do;
+149        		StillMex=1;
+150        		CumPr_Mex=1;
+151        		NumCumPr_Mex=1;
+152                        NumWt=1;
+153        		DenWt=1;
+154        		already_moved=0; /*this var has been created but is not being used*/
+155        	end;
+156
+157        	retain StillMex CumPr_Mex NumCumPr_Mex NumWt DenWt already_moved; /*tells sas to not overwrite variables*/
+158
+159        	if StillMex=1 and migration_bitv=0 then do;
+160        		stillMex=1;
+161        		CumPr_Mex=CumPr_Mex*den_mig; /*probstay > output of denom conditional logit model*/
+162        		NumCumPr_Mex=NumCumPr_Mex*num_mig;
+163        		NumWt=NumCumPr_Mex;
+164        		DenWt=CumPr_Mex;
+165        		end;
+166
+167        	if stillmex=1 and migration_bitv=1 then do;
+168        		stillmex=0;
+169        		DenWt=CumPr_Mex*(1-den_mig); *this is now the cumulative probability of your transition path: that you migrated when you did;
+170        		NumWt=NumCumPr_Mex*(1-num_mig);
+171                        CumPr_Mex=CumPr_Mex*den_mig; /*probstay > output of denom conditional logit model*/
+172        		NumCumPr_Mex=NumCumPr_Mex*num_mig;
+173        		end;
+174
+175        	if stillmex=0 then CumPr_Mex=CumPr_Mex; /*this will not actually be used ...but helps with thinking through the process/calculation; this needs to be included in datasets that continue to have participants
+176        												after they have migrated initially*/
+177
+178        	weight=(1/DenWt);
+179
+180        	s_weight=(NumWt/DenWt);
+181
+182        	run;
+
+NOTE: There were 100 observations read from the data set WORK.ST_IPTWA.
+NOTE: The data set WORK.ST_IPTWA2FULL has 100 observations and 64 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+183        	/*think more about the fact that this may be calculating 1/cumulative prob. of migration at the age you did*/
+184
+185
+186        data weight_final;
+187        set st_iptwa2full;
+188        by hhidpn;
+189        if last.hhidpn then output;
+190        run;
+
+NOTE: There were 100 observations read from the data set WORK.ST_IPTWA2FULL.
+NOTE: The data set WORK.WEIGHT_FINAL has 20 observations and 64 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+191
+192
+193        data weight_final;
+194        set weight_final;
+195        weight_trm = weight;
+196        if weight > 1.3049164 then weight_trm=1.3049164;
+197        else if weight < 1.0318642 then weight_trm=1.0318642;
+198
+199        s_weight_trm = s_weight;
+200        if s_weight > 2.8143710 then s_weight_trm=2.8143710;
+201        else if s_weight < 0.1923720 then s_weight_trm=0.1923720;
+202        run;
+
+NOTE: There were 20 observations read from the data set WORK.WEIGHT_FINAL.
+NOTE: The data set WORK.WEIGHT_FINAL has 20 observations and 66 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+

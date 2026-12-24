@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_stabilized_weights",
+  "source_file": "9-Create migration stabilized weights.sas",
+  "source_blob_sha": "83766114a86dade778f7057a1ffa03d892433f13",
+  "source_commit": "bf7947e75dc783b8f8325dd83e50572d14157f11",
+  "notes": "Stabilized IPTW weights: age/education spline terms, denominator and numerator PROC SURVEYLOGISTIC models, cumulative-probability weight DATA step; mock person-period data replaces the private created library; the SurveySelect macro call is not included."
+}

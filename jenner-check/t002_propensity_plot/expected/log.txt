@@ -1,0 +1,183 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* mock data standing in for created.hrs_mhas_paper1_wts122019
+5             (100 people; column names follow the original script) */
+6          libname created '.';
+NOTE: Libref CREATED was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_44331a20c77c42f095690693dee56f32
+7          options nofmterr;
+8          data created.hrs_mhas_paper1_wts122019;
+9            call streaminit(77);
+10           do i = 1 to 100;
+11             hhidpn = 1000 + i;
+12             hhid = 500 + ceil(i/2);
+13             ragender = 1 + (rand('uniform')>0.5);
+14             hrs = (rand('uniform')>0.5);
+15             migration_bi = (rand('uniform')>0.7);
+16             height = 1.5 + rand('uniform')*0.35;
+17             rabyear = 1930 + floor(rand('uniform')*25);
+18             firstage = 50 + floor(rand('uniform')*15);
+19             firstIWYEAR = 2001 + floor(rand('uniform')*2);
+20             firstIWMONTH = 1 + floor(rand('uniform')*12);
+21             mortality = floor(rand('uniform')*3);
+22             radyear = firstIWYEAR + 1 + floor(rand('uniform')*10);
+23             radmonth = 1 + floor(rand('uniform')*12);
+24             u = rand('uniform');
+25             if u < 0.1 then rameduc_m = .D; else rameduc_m = 1 + floor(rand('uniform')*3);
+26             u = rand('uniform');
+27             if u < 0.1 then rafeduc_m = .M; else rafeduc_m = 1 + floor(rand('uniform')*3);
+28             u = rand('uniform');
+29             if u < 0.1 then raedyrs = .M; else raedyrs = floor(rand('uniform')*17);
+30             u = rand('uniform');
+31             if u < 0.1 then agefstm = .N; else agefstm = 18 + floor(rand('uniform')*12);
+32             u = rand('uniform');
+33             if u < 0.2 then agefstsmk = .N; else agefstsmk = 14 + floor(rand('uniform')*15);
+34             u = rand('uniform');
+35             if u < 0.1 then agefstjob = .N; else agefstjob = 14 + floor(rand('uniform')*10);
+36             u = rand('uniform');
+37             if u < 0.5 then agefstmig = .N; else agefstmig = 10 + floor(rand('uniform')*45);
+38             s_weight_trm = 0.5 + rand('uniform')*2;
+39             CumPr_Mex = rand('uniform');
+40             output;
+41           end;
+42           drop i u;
+43         run;
+
+NOTE: The data set CREATED.HRS_MHAS_PAPER1_WTS122019 has 100 observations and 22 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+44
+45         /*****************************************************************************************************************/
+46
+47         data plot; set created.hrs_mhas_paper1_wts122019; run;
+
+NOTE: There were 100 observations read from the data set CREATED.HRS_MHAS_PAPER1_WTS122019.
+NOTE: The data set WORK.PLOT has 100 observations and 22 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+48
+49         data plot; set plot;
+50         CumPr_tous = 1 - CumPr_Mex; run;
+
+NOTE: There were 100 observations read from the data set WORK.PLOT.
+NOTE: The data set WORK.PLOT has 100 observations and 23 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+51
+52         /* plotting the estimated propensity score  */
+53         data tmp1 tmp2 ;
+54         	set plot (keep = migration_bi CumPr_tous) ;
+55         	CumPr_tous = round(CumPr_tous,0.05);
+56         	if migration_bi = 0 then output tmp1 ;
+57         	if migration_bi = 1 then output tmp2 ;
+58         run;
+
+NOTE: There were 100 observations read from the data set WORK.PLOT.
+NOTE: The data set WORK.TMP1 has 75 observations and 2 variables.
+NOTE: The data set WORK.TMP2 has 25 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+59
+60         proc freq data = tmp1 noprint  ;
+61         	table CumPr_tous / out = migration_bi0 (keep = CumPr_tous count ) ;
+62         run;
+NOTE: There were 75 observations read from the data set WORK.TMP1.
+NOTE: The data set WORK.MIGRATION_BI0 has 21 observations and 2 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+63
+64         proc freq data = tmp2 noprint ;
+65         	table CumPr_tous / out = migration_bi1 (keep = CumPr_tous count );
+66         run;
+NOTE: There were 25 observations read from the data set WORK.TMP2.
+NOTE: The data set WORK.MIGRATION_BI1 has 14 observations and 2 variables.
+NOTE: PROCEDURE FREQ used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+67
+68         data tmp3 ;
+69         	merge migration_bi0 (in = a rename = (count = count0) ) migration_bi1  (in = b rename = (count = count1));
+70         	by CumPr_tous ;
+71         	label CumPr_tous="Probability of migrating to the U.S."
+72             	  count0="No. Subjects"
+73             	  count1="No. Subjects"
+74               	;
+75         	if count0 = . then count0 = 0 ;
+76         	if count1 = . then count1 = 0 ;
+77         	count1 = -1 * count1 ;
+78         	count2 = -1 *count1 ;
+79         run;
+
+NOTE: There were 21 observations read from the data set WORK.MIGRATION_BI0.
+NOTE: There were 14 observations read from the data set WORK.MIGRATION_BI1.
+NOTE: The data set WORK.TMP3 has 21 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+80
+81         proc format;
+82            picture positive
+83              low-<0='000,000'
+84              0<-high='000,000';
+85         run;
+NOTE: Format POSITIVE has been output.
+NOTE: PROCEDURE FORMAT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+86         ods graphics / reset border=off width=600px height=400px imagefmt=pdf  ;
+NOTE: ODS Graphics settings reset to defaults.
+NOTE: ODS Graphics image-name index reset.
+NOTE: ODS Graphics is ON (width=600px, height=400px, format=PDF).
+87         title ;	footnote ;
+88
+89         data sganno;
+90         	function ="text" ; label ="Non-migrant" ; textcolor ="black" ; position = "left" ; x1 = 95 ; y1 = 95 ; size=6 ;
+91         	x1space="wallpercent" ; y1space = "wallpercent" ; output ;
+92         	function ="text" ; label ="Migrant" ; textcolor ="black" ;  position = "left" ; x1 = 95 ; y1 = 3  ; size=6 ;
+93         	x1space="wallpercent" ; y1space = "wallpercent" ; output ;
+94         run ;
+
+NOTE: The data set WORK.SGANNO has 2 observations and 9 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+95
+96         proc sgplot data=tmp3 sganno=sganno noautolegend ;
+97             format count0 count1  positive.  ;
+98             vbar CumPr_tous / response=count0   legendlabel=" "   datalabel datalabelattrs=(size=8)   name='a0' nofill ;
+99             vbar CumPr_tous / response=count1   legendlabel=" "   datalabel datalabelattrs=(size=8)   name='a1'   fill fillattrs=(color=gray) ;
+100            xaxis labelattrs=(size=10) valueattrs=(size = 10) min = 0 max = 1.0;
+101            yaxis labelattrs=(size=10) valueattrs=(size = 10) values=(-1000 to 4500 by 500);
+102        run;
+NOTE: Listing image output written to ./ods_output/sgplot.pdf.
+NOTE: PROCEDURE SGPLOT used (Total process time):
+      real time           0.08 seconds
+      cpu time            0.08 seconds
+      
+

@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-24T17:33:29.813876Z",
+  "_captured_run_id": "r_f76b1087593d4ec3976449ddad4b69eb",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set CREATED.PAPER1_LONG_FIRSTAGE has 100 observations and 26 variables.",
+    "NOTE: The data set WORK.PAPER1_LONG has 100 observations and 26 variables.",
+    "NOTE: The data set WORK.PAPER1_LONG has 100 observations and 54 variables.",
+    "NOTE: The data set WORK.DEN_MODEL has 100 observations and 3 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
